@@ -49,7 +49,7 @@ audio#player{width:100%;margin-top:14px}small,.small{color:var(--muted)}.pill{di
 
 <section>
   <h2>2. Skriv och översätt</h2>
-  <p class="hint">Ord som saknas i ordlistan lämnas oförändrade. Du kan ändra den översatta texten innan uppläsning.</p>
+  <p class="hint">Trollmål är ett eget fantasyspråk med fornnordisk inspiration. Fasta fraser översätts först, därefter enskilda ord.</p>
   <label for="sourceText">Din text på svenska</label>
   <textarea id="sourceText" placeholder="Skriv något som trollet ska säga...">Välkommen till min skog. Vem vågar störa mitt hus?</textarea>
   <div class="actions"><button id="translate">Översätt till trollspråk</button><button class="secondary" id="copyText">Kopiera översättningen</button></div>
@@ -72,8 +72,9 @@ audio#player{width:100%;margin-top:14px}small,.small{color:var(--muted)}.pill{di
     <div class="slider-row"><label for="depth">Mörker / djup</label><output id="depthValue">65%</output><input id="depth" type="range" min="0" max="100" value="65"></div>
     <div class="slider-row"><label for="grit">Skrovlighet</label><output id="gritValue">35%</output><input id="grit" type="range" min="0" max="100" value="35"></div>
     <div class="slider-row"><label for="echo">Eko</label><output id="echoValue">30%</output><input id="echo" type="range" min="0" max="100" value="30"></div>
+    <div class="slider-row"><label for="pitch">Tonhöjd / pitch</label><output id="pitchValue">0,90×</output><input id="pitch" type="range" min="70" max="120" value="90"></div>
   </div>
-  <p class="small">Ljudeffekterna används vid uppspelning i webbläsaren. Den nedladdade MP3-filen är originaluppläsningen utan dessa webbläsareffekter.</p>
+  <p class="small">Ljudeffekter och pitch används vid uppspelning i webbläsaren. Lägre pitch gör även uppspelningen långsammare och högre pitch snabbare. MP3-filen laddas ner utan effekterna.</p>
 </section>
 <footer style="text-align:center;color:var(--muted);font-size:.82rem;padding:8px">Trollröst · Röstmotor via ElevenLabs</footer>
 </main>
@@ -82,16 +83,9 @@ audio#player{width:100%;margin-top:14px}small,.small{color:var(--muted)}.pill{di
 const API_BASE = "https://trollrost-api.greenstreet65.workers.dev";
 const $ = id => document.getElementById(id);
 const defaultDictionary = {
-"hej":"hurg","hallå":"hårrg","välkommen":"vargkommen","jag":"grag","du":"durg","mig":"miggr","min":"murg",
-"mitt":"murrt","och":"ock","är":"ärrg","var":"varg","vem":"vemm","vad":"vadd","varför":"vargför",
-"nej":"norrj","ja":"jarg","inte":"intagg","bra":"bragg","dålig":"dårrlig","stor":"storrg","liten":"littn",
-"skog":"skorrg","hus":"hurgs","hem":"hämg","troll":"trollg","människa":"människarr","människa":"människarr",
-"kom":"krom","gå":"grå","spring":"sprrning","sluta":"slurrta","akta":"ackta","snälla":"snärlla",
-"tack":"tackgr","förlåt":"förlorrt","mat":"mattg","mat": "mattg","vatten":"vattn","eld":"äldr",
-"sten":"stenn","berg":"berrg","mörker":"mörkk","natt":"nattg","dag":"darg","vän":"vränn",
-"fiende":"fiiend","mitt":"murrt","mitt hus":"murrt hurgs","min skog":"murg skorrg",
-"älskar":"älskarr","rädd":"räddg","arg":"arrg","glad":"glarrd","stark":"starrk"
+"hej":"heill","hallå":"heill","välkommen":"velkominn","jag":"ek","du":"þú","mig":"mik","min":"minn","mitt":"mitt","och":"ok","är":"em","vem":"hvat","vad":"hvat","varför":"hví","nej":"nei","ja":"já","inte":"eigi","bra":"gott","dålig":"illr","stor":"mikill","liten":"lítill","skog":"skógr","hus":"hús","hem":"heimr","troll":"tröll","människa":"mannfólk","människor":"mannfólk","kom":"kom","gå":"far","spring":"renn","sluta":"hættu","akta":"varask","tack":"þökk","förlåt":"fyrirgefðu","mat":"matur","vatten":"vatn","eld":"eldr","sten":"steinn","berg":"fjall","mörker":"myrkr","natt":"nátt","dag":"dagr","vän":"vinr","fiende":"óvinr","älskar":"elska","rädd":"hræddr","arg":"reiðr","glad":"kátr","stark":"sterkr","vågar":"þorir","störa":"raska","vaktat":"vaktað","världens":"heims","begynnelse":"upphaf"
 };
+const phraseDictionary = {"vem vågar störa min skog":"hvat þorir at raska skógi mínum","gå härifrån":"far þú héðan","min skog":"skógr minn","mitt hus":"hús mitt","god morgon":"góðan morgin","god natt":"góða nátt","jag är ett troll":"ek em tröll","du ska akta dig":"þú skalt varask","uråldrig kraft":"forn kraft"};
 function getDictionary(){
   const raw=$("dictionary").value;
   const map={};
@@ -102,8 +96,12 @@ function dictionaryText(){return Object.entries(defaultDictionary).map(([k,v])=>
 $("dictionary").value=dictionaryText();
 function translateText(input){
   const dict=getDictionary();
-  return input.replace(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu,word=>{
-    const key=word.toLocaleLowerCase("sv");const replacement=dict[key];if(!replacement)return word;
+  let output=input;
+  for(const [sv,norse] of Object.entries(phraseDictionary).sort((x,y)=>y[0].length-x[0].length)){
+    output=output.replace(new RegExp(sv.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"),norse);
+  }
+  return output.replace(/[\\p{L}\\p{M}]+(?:['’][\\p{L}\\p{M}]+)*/gu,word=>{
+    const replacement=dict[word.toLocaleLowerCase("sv")];if(!replacement)return word;
     if(word===word.toLocaleUpperCase("sv"))return replacement.toLocaleUpperCase("sv");
     if(word[0]===word[0].toLocaleUpperCase("sv"))return replacement[0].toLocaleUpperCase("sv")+replacement.slice(1);
     return replacement;
@@ -163,14 +161,17 @@ async function setupEffects(){
   if(audioCtx.state==="suspended")await audioCtx.resume();applyEffects();
 }
 function applyEffects(){
-  const depth=Number($("depth").value),grit=Number($("grit").value),echo=Number($("echo").value);
+  const depth=Number($("depth").value),grit=Number($("grit").value),echo=Number($("echo").value),pitch=Number($("pitch").value)/100;
+  $("pitchValue").textContent=pitch.toFixed(2).replace(".",",")+"×";
+  $("player").playbackRate=pitch;
   $("depthValue").textContent=depth+"%";$("gritValue").textContent=grit+"%";$("echoValue").textContent=echo+"%";
   if(!audioCtx)return;
   filterNode.gain.value=(depth-35)*0.22;shaperNode.curve=makeDistortion(grit/100);
   delayNode.delayTime.value=0.12+(echo/100)*0.38;feedbackNode.gain.value=(echo/100)*0.28;
   dryGain.gain.value=1-(echo/100)*0.12;wetGain.gain.value=(echo/100)*0.55;
 }
-["depth","grit","echo"].forEach(id=>$(id).addEventListener("input",applyEffects));
+["depth","grit","echo","pitch"].forEach(id=>$(id).addEventListener("input",applyEffects));
+$("player").playbackRate=0.9;
 $("player").addEventListener("play",()=>{setupEffects().catch(error=>setStatus("speakStatus","Kunde inte starta ljudeffekterna: "+error.message,"error"));});
 </script>
 </body>
