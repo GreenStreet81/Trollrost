@@ -30,17 +30,21 @@ audio#player{width:100%;margin-top:14px}small,.small{color:var(--muted)}.pill{di
 </header>
 
 <section>
-  <h2>1. Skapa din trollröst</h2>
-  <p class="hint">Skapa tre röstförslag. Lyssna på proverna och spara den röst du gillar bäst.</p>
-  <label for="voiceStyle">Beskriv rösten</label>
-  <textarea id="voiceStyle">En fantasifull svensk trollröst. Djup, grov och mullrande med varm, lite raspig klang. Tydligt svenskt uttal, långsamt tempo och lekfullt hotfull personlighet. Rösten ska låta som en gammal skogstrollshövding.</textarea>
-  <div class="actions"><button id="createVoices">Skapa tre röstförslag</button></div>
-  <div id="voiceStatus" class="status" role="status" aria-live="polite"></div>
-  <div id="voiceResults" class="voice-grid"></div>
-  <label for="voiceId">Sparat Voice ID</label>
-  <input id="voiceId" type="text" placeholder="Fylls i när du sparar en röst" autocomplete="off">
-  <div class="actions"><button class="secondary" id="saveVoiceId">Spara ID på den här enheten</button></div>
-  <p class="small">Voice ID sparas lokalt i webbläsaren. API-nyckeln finns kvar säkert i Cloudflare och ska inte skrivas in här.</p>
+  <h2>1. Välj trollröst</h2>
+  <p class="hint">Vi använder färdiga ElevenLabs-röster i stället för att skapa nya. Det fungerar utan Voice Design-funktionen som kräver ett betalt abonnemang.</p>
+  <label for="presetVoice">Välj en befintlig röst</label>
+  <select id="presetVoice" style="width:100%;border:1px solid var(--line);background:#130f0c;color:var(--text);border-radius:11px;padding:12px;font:inherit">
+    <option value="pNInz6obpgDQGcFmaJgB">Adam · mörk och djup</option>
+    <option value="ErXwobaYiN019PkySvjV">Antoni · varm och tydlig</option>
+    <option value="TxGEqnHWrfWFTfGW9XjX">Josh · fyllig och kraftfull</option>
+    <option value="VR6AewLTigWG4xSOukaG">Arnold · grov och raspig</option>
+  </select>
+  <div class="actions"><button id="usePreset">Använd vald röst</button></div>
+  <div id="voiceStatus" class="status" role="status" aria-live="polite">Välj en röst och tryck på Använd vald röst.</div>
+  <label for="voiceId">Voice ID (du kan även ange ett eget)</label>
+  <input id="voiceId" type="text" placeholder="Voice ID" autocomplete="off">
+  <div class="actions"><button class="secondary" id="saveVoiceId">Spara Voice ID</button></div>
+  <p class="small">Röstvalet sparas lokalt i webbläsaren. API-nyckeln ligger kvar säkert i Cloudflare.</p>
 </section>
 
 <section>
@@ -60,7 +64,7 @@ audio#player{width:100%;margin-top:14px}small,.small{color:var(--muted)}.pill{di
 
 <section>
   <h2>3. Låt trollet tala</h2>
-  <p class="hint">Välj en sparad röst och skapa en MP3-uppläsning.</p>
+  <p class="hint">Den valda rösten används för att skapa en MP3-uppläsning.</p>
   <div class="actions"><button id="speak">Skapa tal</button><button class="secondary" id="stop">Stoppa</button><button class="secondary" id="download" disabled>Ladda ner MP3</button></div>
   <div id="speakStatus" class="status" role="status" aria-live="polite"></div>
   <audio id="player" controls></audio>
@@ -114,51 +118,22 @@ async function api(path,body){
   if(!response.ok)throw new Error(data.error||data.message||("Serverfel "+response.status));
   return data;
 }
-function audioUrl(base64,mime="audio/mpeg"){return "data:"+mime+";base64,"+base64;}
-function extractPreviewAudio(p){return p.audio_base_64||p.audio_base64||p.preview_audio_base_64||p.audio||"";}
-function extractGeneratedId(p){return p.generated_voice_id||p.generatedVoiceId||p.voice_id||"";}
-function getPreviews(data){return data.previews||data.voice_previews||data.results||[];}
-$("createVoices").addEventListener("click",async()=>{
-  const btn=$("createVoices");btn.disabled=true;$("voiceResults").replaceChildren();setStatus("voiceStatus","Skapar tre röstförslag. Det kan ta en liten stund...");
-  const base=$("voiceStyle").value.trim();
-  const variants=[
-    {name:"Skogstrollet",extra:" Extra djup basröst, långsam och dov, med tydlig mullrande resonans."},
-    {name:"Bergstrollet",extra:" Mycket grov och raspig röst, kraftfull och stenlik, med hårda konsonanter."},
-    {name:"Grottrollet",extra:" Mörk, hes och mystisk röst med lekfullt hotfull ton och lite luft i rösten."}
-  ];
-  try{
-    for(let i=0;i<variants.length;i++){
-      setStatus("voiceStatus","Skapar röstförslag "+(i+1)+" av 3...");
-      const data=await api("/design",{voice_description:base+variants[i].extra,text:"Vem vågar störa mitt hem? Jag är skogens uråldriga väktare!"});
-      const previews=getPreviews(data);
-      const preview=previews[0]||data;
-      const audio=extractPreviewAudio(preview);
-      const generatedId=extractGeneratedId(preview)||extractGeneratedId(data);
-      const card=document.createElement("article");card.className="voice-card";
-      const title=document.createElement("h3");title.textContent=variants[i].name;card.append(title);
-      if(audio){const player=document.createElement("audio");player.controls=true;player.preload="none";player.src=audioUrl(audio,preview.media_type||"audio/mpeg");card.append(player);}
-      else{const note=document.createElement("p");note.className="small";note.textContent="Servern returnerade inget förhandsljud.";card.append(note);}
-      const save=document.createElement("button");save.textContent="Spara den här rösten";save.disabled=!generatedId;
-      save.addEventListener("click",()=>saveGeneratedVoice(generatedId,variants[i].name,save));card.append(save);
-      if(!generatedId){const note=document.createElement("p");note.className="small";note.textContent="Röst-ID saknas i svaret från servern.";card.append(note);}
-      $("voiceResults").append(card);
-    }
-    setStatus("voiceStatus","Tre röstförslag är klara. Lyssna och spara din favorit.","ok");
-  }catch(error){setStatus("voiceStatus","Kunde inte skapa röster: "+error.message,"error");}
-  finally{btn.disabled=false;}
-});
-async function saveGeneratedVoice(generatedId,name,button){
-  button.disabled=true;const old=button.textContent;button.textContent="Sparar...";
-  try{
-    const data=await api("/save-voice",{generated_voice_id:generatedId,voice_name:name});
-    const id=data.voice_id||data.voice?.voice_id||data.id;
-    if(!id)throw new Error("Servern sparade rösten men returnerade inget Voice ID.");
-    $("voiceId").value=id;localStorage.setItem("trollrost_voice_id",id);
-    setStatus("voiceStatus",name+" är sparad och vald!","ok");button.textContent="Sparad ✓";
-  }catch(error){setStatus("voiceStatus","Kunde inte spara rösten: "+error.message,"error");button.disabled=false;button.textContent=old;}
-}
+$("presetVoice").value=localStorage.getItem("trollrost_preset_voice")||"pNInz6obpgDQGcFmaJgB";
 $("voiceId").value=localStorage.getItem("trollrost_voice_id")||"";
-$("saveVoiceId").addEventListener("click",()=>{const id=$("voiceId").value.trim();if(!id){setStatus("voiceStatus","Ange ett Voice ID först.","error");return;}localStorage.setItem("trollrost_voice_id",id);setStatus("voiceStatus","Voice ID sparat på den här enheten.","ok");});
+$("usePreset").addEventListener("click",()=>{
+  const id=$("presetVoice").value;
+  $("voiceId").value=id;
+  localStorage.setItem("trollrost_preset_voice",id);
+  localStorage.setItem("trollrost_voice_id",id);
+  const name=$("presetVoice").selectedOptions[0].textContent;
+  setStatus("voiceStatus",name+" är vald. Du kan nu skapa tal.","ok");
+});
+$("saveVoiceId").addEventListener("click",()=>{
+  const id=$("voiceId").value.trim();
+  if(!id){setStatus("voiceStatus","Ange eller välj ett Voice ID först.","error");return;}
+  localStorage.setItem("trollrost_voice_id",id);
+  setStatus("voiceStatus","Voice ID sparat på den här enheten.","ok");
+});
 let currentAudioUrl=null;
 $("speak").addEventListener("click",async()=>{
   const text=$("translatedText").value.trim()||$("sourceText").value.trim();
