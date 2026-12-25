@@ -1,88 +1,18 @@
-<!doctype html>
-<html lang="sv">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172018">
-<title>Trollröst</title>
-<style>
-:root{color-scheme:dark;--bg:#101610;--panel:#1b261d;--line:#354638;--green:#a6d47b;--muted:#b7c3b4}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#263a29,#101610 65%);font:16px system-ui,sans-serif;color:#f2f5ef;min-height:100vh}
-main{max-width:620px;margin:auto;padding:24px 18px 40px}.hero{text-align:center;padding:16px 8px 22px}
-.logo{font-size:58px;line-height:1.2}.eyebrow{color:var(--green);letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:700}
-h1{font-size:34px;margin:6px 0}.sub{color:var(--muted);margin:0 auto;max-width:420px}
-.panel{background:#1b261deF;border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0003}
-.status{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:#7d8c7c}.dot.on{background:#a6d47b;box-shadow:0 0 12px #a6d47b}
-button{border:0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:750;cursor:pointer}
-.primary{width:100%;background:var(--green);color:#152014;margin-top:16px}.secondary{background:#2b3a2d;color:#eef6e9;border:1px solid #4a604b}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.control{margin:18px 0}.control-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}.control label{font-weight:650}.val{color:var(--green);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;accent-color:var(--green)}
-.hint{font-size:13px;color:var(--muted);line-height:1.5}.meter{height:8px;background:#0d130e;border-radius:9px;overflow:hidden;margin-top:12px}.meter>i{display:block;width:0;height:100%;background:var(--green);transition:width .08s}
-footer{text-align:center;color:#8f9c8d;font-size:12px;margin-top:22px}
-</style>
-</head>
-<body>
-<main>
- <header class="hero"><div class="logo">🧌</div><div class="eyebrow">Röstverkstad</div><h1>Trollröst</h1><p class="sub">Förvandla mikrofonljudet till en mörk, raspig och mullrande trollröst.</p></header>
- <section class="panel">
-  <div class="status"><span class="dot" id="dot"></span><span id="status">Mikrofonen är avstängd</span></div>
-  <button class="primary" id="start">🎙️ Starta trollrösten</button>
-  <div class="actions"><button class="secondary" id="stop" disabled>Stoppa</button><button class="secondary" id="record" disabled>● Spela in</button></div>
-  <div class="meter"><i id="meter"></i></div>
-  <p class="hint" id="recordStatus">Använd hörlurar för att undvika rundgång. Tillåt mikrofonåtkomst när Chrome frågar.</p>
- </section>
- <section class="panel">
-  <div class="control"><div class="control-head"><label for="depth">Mörkare klang</label><span class="val" id="depthV">70%</span></div><input id="depth" type="range" min="0" max="100" value="70"></div>
-  <div class="control"><div class="control-head"><label for="bass">Mullrande bas</label><span class="val" id="bassV">75%</span></div><input id="bass" type="range" min="0" max="100" value="75"></div>
-  <div class="control"><div class="control-head"><label for="grit">Raspighet</label><span class="val" id="gritV">35%</span></div><input id="grit" type="range" min="0" max="100" value="35"></div>
-  <div class="control"><div class="control-head"><label for="echo">Grott-eko</label><span class="val" id="echoV">20%</span></div><input id="echo" type="range" min="0" max="100" value="20"></div>
-  <p class="hint">Tips: börja med reglagen som de står. Öka raspigheten för ett råare troll och ekot för en stor grotta.</p>
- </section>
- <footer>Ljudet behandlas lokalt i webbläsaren. Inspelning sparas på telefonen när du väljer att spela in.</footer>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-let ctx,stream,source,low,mid,shaper,comp,dry,delay,feedback,wet,mix,analyser,raf,recorder,chunks=[],recording=false;
-function curve(amount){const n=44100,c=new Float32Array(n),k=amount*180+1;for(let i=0;i<n;i++){let x=i*2/n-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
-function setStatus(t,on=false){$('status').textContent=t;$('dot').classList.toggle('on',on);}
-function update(){
- if(!ctx)return;
- const d=+$('depth').value/100,b=+$('bass').value/100,g=+$('grit').value/100,e=+$('echo').value/100;
- low.frequency.setTargetAtTime(110+ d*180,ctx.currentTime,.04);low.gain.setTargetAtTime(2+b*10,ctx.currentTime,.04);
- mid.frequency.setTargetAtTime(850-d*350,ctx.currentTime,.04);mid.Q.setTargetAtTime(0.7+d*1.5,ctx.currentTime,.04);mid.gain.setTargetAtTime(1+d*5,ctx.currentTime,.04);
- shaper.curve=curve(g);shaper.oversample='4x';
- wet.gain.setTargetAtTime(e*.48,ctx.currentTime,.04);dry.gain.setTargetAtTime(1-e*.18,ctx.currentTime,.04);
- feedback.gain.setTargetAtTime(.12+e*.28,ctx.currentTime,.04);
- ['depth','bass','grit','echo'].forEach(id=>$(id+'V').textContent=$(id).value+'%');
+
+ + "%";
+  $("gritV").textContent = $("grit").value + "%";
+  $("echoV").textContent = $("echo").value + "%";
 }
-async function start(){
- try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
-  await ctx.resume();
-  source=ctx.createMediaStreamSource(stream);
-  low=ctx.createBiquadFilter();low.type='lowshelf';low.frequency.value=180;
-  mid=ctx.createBiquadFilter();mid.type='peaking';mid.frequency.value=650;
-  shaper=ctx.createWaveShaper();comp=ctx.createDynamicsCompressor();comp.threshold.value=-22;comp.ratio.value=3.5;comp.attack.value=.008;comp.release.value=.18;
-  dry=ctx.createGain();wet=ctx.createGain();delay=ctx.createDelay(1);delay.delayTime.value=.24;feedback=ctx.createGain();mix=ctx.createGain();
-  source.connect(low).connect(mid).connect(shaper).connect(comp);
-  comp.connect(dry).connect(mix);
-  comp.connect(delay);delay.connect(wet).connect(mix);delay.connect(feedback).connect(delay);
-  const out=ctx.createMediaStreamDestination();mix.connect(ctx.destination);mix.connect(out);
-  analyser=ctx.createAnalyser();analyser.fftSize=256;source.connect(analyser);
-  window.processedStream=out.stream;
-  update();$('start').disabled=true;$('stop').disabled=false;$('record').disabled=false;
-  setStatus('Trollrösten är igång',true);$('recordStatus').textContent='Lyssna i hörlurarna. Justera reglagen medan du pratar.';
-  meterLoop();
- }catch(err){setStatus(err.name==='NotAllowedError'?'Mikrofonåtkomst nekades':'Kunde inte starta mikrofonen');$('recordStatus').textContent='Kontrollera mikrofonbehörigheten och att sidan öppnas via HTTPS. '+err.message;}
-}
-function meterLoop(){if(!analyser)return;const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteTimeDomainData(data);let sum=0;for(const x of data){const v=(x-128)/128;sum+=v*v;}$('meter').style.width=Math.min(100,Math.sqrt(sum/data.length)*250)+'%';raf=requestAnimationFrame(meterLoop);}
-function stop(){if(recording)finishRecording();if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close();ctx=stream=null;analyser=null;$('start').disabled=false;$('stop').disabled=true;$('record').disabled=true;setStatus('Mikrofonen är avstängd');$('meter').style.width='0%';}
-function beginRecording(){chunks=[];const s=window.processedStream;if(!s)return;let mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';recorder=new MediaRecorder(s,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='trollrost.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);$('recordStatus').textContent='Inspelningen har sparats som trollrost.webm.';};recorder.start();recording=true;$('record').textContent='■ Stoppa inspelning';$('recordStatus').textContent='Spelar in den förvrängda rösten…';}
-function finishRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop();recording=false;$('record').textContent='● Spela in';}
-$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('record').addEventListener('click',()=>recording?finishRecording():beginRecording());
-['depth','bass','grit','echo'].forEach(id=>$(id).addEventListener('input',update));
+
+$("player").addEventListener("play", async () => {
+  await setupEffects();
+  await audioCtx.resume();
+});
+
+["depth", "grit", "echo"].forEach(id => {
+  $(id).addEventListener("input", applyEffects);
+});
 </script>
-</body></html>
+</body>
+</html>
+
